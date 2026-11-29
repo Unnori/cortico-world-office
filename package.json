@@ -1,0 +1,83 @@
+{
+  "name": "cortico-world-office",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "轻量本地办公文档工具包：无痛读取新老 Word/Excel/PPT/PDF（支持本机 Office/WPS/LibreOffice 静默转换与纯文本降级、加密与损坏友好诊断），支持 Word/Excel 模板回填、中文论文一键排版、SVG 自动转图、可选 PDF 预览及同名自动副本防覆盖。",
+  "author": {
+    "name": "云纪"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Unnori/cortico-world-office.git"
+  },
+  "homepage": "https://github.com/Unnori/cortico-world-office#readme",
+  "bugs": {
+    "url": "https://github.com/Unnori/cortico-world-office/issues"
+  },
+  "keywords": [
+    "cortico-world",
+    "cortico",
+    "coopanion",
+    "office",
+    "docx",
+    "xlsx",
+    "pptx",
+    "pdf"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./src/index.ts",
+  "cortico": {
+    "kind": "world",
+    "api": 6,
+    "displayName": "本地办公文档",
+    "icon": "assets/icon.png",
+    "describe": "describe.json",
+    "tags": [
+      "apps",
+      "injection-risk"
+    ],
+    "locales": {
+      "zh": {
+        "displayName": "本地办公文档",
+        "description": "轻量本地办公文档工具包：无痛读取新老 Word/Excel/PPT/PDF（支持本机 Office/WPS/LibreOffice 静默转换与纯文本降级、加密与损坏友好诊断），支持 Word/Excel 模板回填、中文论文一键排版、SVG 自动转图、可选 PDF 预览及同名自动副本防覆盖。"
+      },
+      "en": {
+        "displayName": "Local Office Docs",
+        "description": "Lightweight local Office toolkit for Cortico & Coopanion: read modern and legacy Word/Excel/PPT/PDF (silent LibreOffice/Office/WPS conversion with text fallback and friendly encryption diagnostics), fill Word/Excel templates, academic CN typography preset, auto SVG-to-PNG embedding, optional PDF preview, and anti-overwrite auto-copy."
+      }
+    }
+  },
+  "files": [
+    "src",
+    "assets",
+    "describe.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --import tsx --test tests/office.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@xmldom/xmldom": "0.9.12",
+    "fflate": "0.8.3",
+    "marked": "18.1.1",
+    "pngjs": "7.0.0",
+    "unpdf": "^1.4.0",
+    "word-extractor": "^1.0.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/word-extractor": "^1.0.5",
+    "cortico": "^0.2.14",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  }
+}

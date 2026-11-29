@@ -1,0 +1,286 @@
+{
+  "tools": [
+    {
+      "name": "office_inspect",
+      "tags": [
+        "read"
+      ],
+      "description": "Inspect Office/PDF structure, headings, tables, and encryption.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "office_read",
+      "tags": [
+        "read"
+      ],
+      "description": "Read paginated content (4000 chars, 0-based). Pass extractImagesDir to extract images.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "charOffset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "extractImagesDir": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "office_write_docx",
+      "tags": [
+        "write"
+      ],
+      "description": "Create/fill DOCX (.doc auto-converted, 0-based tableEdits, SVG->PNG, <s>/<del> strike, auto-copy). Optional style (academic-cn) & exportPdf.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "outputPath": {
+            "type": "string"
+          },
+          "templatePath": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "replacements": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tableEdits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tableIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "col": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string"
+                },
+                "appendAfterSection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "style": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "academic-cn"
+                ]
+              },
+              "fontFamily": {
+                "type": "string"
+              },
+              "latinFontFamily": {
+                "type": "string"
+              },
+              "headingFontFamily": {
+                "type": "string"
+              },
+              "fontSize": {
+                "type": "number"
+              },
+              "lineSpacing": {
+                "type": "number"
+              },
+              "firstLineIndent": {
+                "type": "boolean"
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "justify",
+                  "center",
+                  "right"
+                ]
+              },
+              "marginsCm": {
+                "type": "object",
+                "properties": {
+                  "top": {
+                    "type": "number"
+                  },
+                  "bottom": {
+                    "type": "number"
+                  },
+                  "left": {
+                    "type": "number"
+                  },
+                  "right": {
+                    "type": "number"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "pageNumbers": {
+                "type": "boolean"
+              },
+              "cover": {
+                "type": "boolean"
+              },
+              "coverTitle": {
+                "type": "string"
+              },
+              "coverSubtitle": {
+                "type": "string"
+              },
+              "coverAuthor": {
+                "type": "string"
+              },
+              "coverDate": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "exportPdf": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "outputPath"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "office_write_xlsx",
+      "tags": [
+        "write"
+      ],
+      "description": "Create/update XLSX (rows from A1, cells in A1, auto-copy).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "outputPath": {
+            "type": "string"
+          },
+          "templatePath": {
+            "type": "string"
+          },
+          "sheets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "cell": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "cell",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "outputPath",
+          "sheets"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "events": [],
+  "prompts": [
+    {
+      "key": "worlds.office.envPrompt",
+      "title": "本地办公文档",
+      "role": "envPrompt",
+      "content": "查文档先 office_inspect 看结构与加密状态，再 office_read 分页按需读（看图传 extractImagesDir）。\n写 Word 用 office_write_docx（有模板优先回填；波浪号原样保留，删除线用 <s>/<del>），写表格用 office_write_xlsx；同名自动存副本，以回执路径为准。\n路径支持工作区相对路径或允许目录内绝对路径；遇纯文本降级、格式转换或跳过 PDF 提示需如实告知伙伴。\n"
+    }
+  ]
+}

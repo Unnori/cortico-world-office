@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Package tarballs
+*.tgz
+
+# Local temporary & cache files
+.tmp/
+.office-cache/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
