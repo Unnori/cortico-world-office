@@ -25,7 +25,7 @@ export async function paginate(
   let position = offset;
   let characters = 0;
   let previousGroup: string | undefined;
-  const notice = headerNotice && offset === 0 && charOffset === 0 ? `${headerNotice}\n\n` : '';
+  const notice = headerNotice ? `${headerNotice}\n` : '';
   // Reserve space for the continuation line, even with large offsets.
   const payloadBudget = Math.max(512, budget - 96 - notice.length);
   for await (const unit of units(offset, limit + 1)) {
@@ -57,8 +57,8 @@ export async function paginate(
     position++;
   }
   const body = chunks.join('').trimEnd().replace(/^\n\n(?=\[next offset=)/, '');
-  if (!notice) return body;
-  return body ? `${notice}${body}` : notice.trimEnd();
+  if (!body) return '';
+  return notice ? `${notice}${body}` : body;
 }
 
 export class Images {
