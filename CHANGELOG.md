@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 · 工具自描述双语补全与新版双语文档
+
+### 新增与完善
+- 为 `office_inspect`、`office_read`、`office_write_docx`、`office_write_xlsx` 四个工具补齐中英双语 `describeTools` 摘要，并同步重新生成 `describe.json`，改善中英文扩展市场与宿主详情页展示。
+- 升级双语 README 与素材版权声明：改用明暗自适应 Style A 贴纸徽章与实时 npm 版本徽章，接入 R2 云端中英双语 16:9 宣传首图画廊（`01-cover.webp` / `01-cover-en.webp`，零 npm 包体增量），并为英文 README 的动态 `@office` 小纸条与联名署名章切换 `lang=en` 英文渲染。
+
 ## 0.2.1 · 读取与排版修复、发布标准化
 
 ### 修复

@@ -2,9 +2,6 @@
   "tools": [
     {
       "name": "office_inspect",
-      "tags": [
-        "read"
-      ],
       "description": "Inspect Office/PDF structure, headings, tables, and encryption.",
       "parameters": {
         "type": "object",
@@ -17,13 +14,17 @@
           "path"
         ],
         "additionalProperties": false
+      },
+      "tags": [
+        "read"
+      ],
+      "summary": {
+        "zh": "查看 Word/Excel/PPT/PDF 结构、标题、表格与加密状态",
+        "en": "Inspect Word/Excel/PPT/PDF structure, headings, tables, and encryption"
       }
     },
     {
       "name": "office_read",
-      "tags": [
-        "read"
-      ],
       "description": "Read paginated content (4000 chars, 0-based). Pass extractImagesDir to extract images.",
       "parameters": {
         "type": "object",
@@ -54,13 +55,17 @@
           "path"
         ],
         "additionalProperties": false
+      },
+      "tags": [
+        "read"
+      ],
+      "summary": {
+        "zh": "分页读取办公文档正文，可选提取内嵌图片",
+        "en": "Read paginated Office/PDF content and optionally extract embedded images"
       }
     },
     {
       "name": "office_write_docx",
-      "tags": [
-        "write"
-      ],
       "description": "Create/fill DOCX (.doc auto-converted, 0-based tableEdits, SVG->PNG, <s>/<del> strike, auto-copy). Optional style (academic-cn) & exportPdf.",
       "parameters": {
         "type": "object",
@@ -195,13 +200,17 @@
           "outputPath"
         ],
         "additionalProperties": false
+      },
+      "tags": [
+        "write"
+      ],
+      "summary": {
+        "zh": "新建或按模板回填 Word 文档（支持学术排版、SVG 转图与可选 PDF 导出）",
+        "en": "Create or fill DOCX from templates (supports academic styling, SVG embedding, and PDF export)"
       }
     },
     {
       "name": "office_write_xlsx",
-      "tags": [
-        "write"
-      ],
       "description": "Create/update XLSX (rows from A1, cells in A1, auto-copy).",
       "parameters": {
         "type": "object",
@@ -271,6 +280,13 @@
           "sheets"
         ],
         "additionalProperties": false
+      },
+      "tags": [
+        "write"
+      ],
+      "summary": {
+        "zh": "新建或更新 Excel 工作簿（支持按行写入、单元格回填与同名自动存副本）",
+        "en": "Create or update XLSX workbooks with row/cell edits and anti-overwrite auto-copy"
       }
     }
   ],

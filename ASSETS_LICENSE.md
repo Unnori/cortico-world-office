@@ -38,7 +38,7 @@
 
 除上述明确标注受画师著作权保护的约稿表情包（以及其他日后明确标注画师署名的约稿作品）外，本仓库、文档页面与配套图床（如 `img.sqnori.com`、`counter.sqnori.com`、`readme.sqnori.com` 等）中出现的其余配图均作如下如实声明：
 
-1. **生成方式**：扩展应用图标（`assets/icon.png`）、透明立绘（Hero）、随机小纸条头像、联名署名章头像及举牌计数器立绘等其余配图均为 **AI 辅助生成**。
+1. **生成方式**：扩展应用图标（`assets/icon.png`）、透明立绘（Hero）、云端 README 宣传首图（`01-cover.webp`）、随机小纸条头像、联名署名章头像及举牌计数器立绘等其余配图均为 **AI 辅助生成**。
 2. **角色来源（并非全部为原创 OC）**：上述配图中的角色并不全是作者原创自设。例如 **「Gemini 猫猫」** 系基于社区广为人知的二创形象进行二次改造而来，其涉及的原生品牌元素或原始二创设定均归属各自原权利人与创作者所有。
 3. **使用边界**：此类 AI 生成与二创改造配图仅用于个人非商业开源项目文档装饰与兴趣致敬；**作者不对 AI 生成图像或公共二创元素主张独占版权**，同时请勿将其用于商业盈利、冒充官方背书或不当用途。
 
@@ -69,7 +69,7 @@ Source code in this repository follows the **MIT License** ([`LICENSE`](./LICENS
    - **Permitted**: Personal, non-commercial use as chat stickers/reactions (crediting `@云纪` and `@十一飒` when reposting).
    - **Strictly Prohibited** without explicit permission from `@云纪`: **No AI training, fine-tuning, LoRA, img2img, ControlNet/IP-Adapter, or feeding into any AI tool**; **no claiming or impersonating Nori as your own OC/persona**; **no commercial use, merchandise, or paid redistribution**; **no malicious edits or credit removal**.
 2. **Other Decorative Images (AI-Generated & Fan-Art Adaptations)**:
-   - Unless explicitly credited to a human artist, other decorative visuals (`assets/icon.png`, hero illustrations, note/crest avatars, and counter sprites) are **AI-generated**.
+   - Unless explicitly credited to a human artist, other decorative visuals (`assets/icon.png`, hero illustrations, cloud README promo covers, note/crest avatars, and counter sprites) are **AI-generated**.
    - Not all depicted characters are original OCs — for example, **Gemini Cat** is adapted from a widely known community fan-art design, and all underlying brand or fan-art elements remain with their respective original creators/owners. These images are used strictly for non-commercial open-source decoration without claiming exclusive copyright.
 3. **WeChat Tip QR Code (`d2f19471e015c047bdeaf020ac6a3ea8.jpg`)**:
    - Strictly for voluntary tipping to `@云纪` (anonymous tips and optional messages are both supported). Please remove the personal tip QR code and visitor counter if you fork or redistribute this repository. Tampering or misuse is strictly prohibited.

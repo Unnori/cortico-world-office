@@ -1,7 +1,7 @@
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ToolDef, World } from 'cortico/core/types.ts';
-import type { WorldContext, WorldDefinition } from 'cortico/world.ts';
+import type { DescribeText, ToolDef, World } from 'cortico/core/types.ts';
+import { describeTools, type WorldContext, type WorldDefinition } from 'cortico/world.ts';
 import {
   normalizeConverterPreference,
   officeConfigGroups,
@@ -648,6 +648,25 @@ export function createOfficeWorld(
   };
 }
 
+const OFFICE_TOOL_SUMMARIES: Readonly<Record<string, DescribeText>> = {
+  office_inspect: {
+    zh: '查看 Word/Excel/PPT/PDF 结构、标题、表格与加密状态',
+    en: 'Inspect Word/Excel/PPT/PDF structure, headings, tables, and encryption',
+  },
+  office_read: {
+    zh: '分页读取办公文档正文，可选提取内嵌图片',
+    en: 'Read paginated Office/PDF content and optionally extract embedded images',
+  },
+  office_write_docx: {
+    zh: '新建或按模板回填 Word 文档（支持学术排版、SVG 转图与可选 PDF 导出）',
+    en: 'Create or fill DOCX from templates (supports academic styling, SVG embedding, and PDF export)',
+  },
+  office_write_xlsx: {
+    zh: '新建或更新 Excel 工作簿（支持按行写入、单元格回填与同名自动存副本）',
+    en: 'Create or update XLSX workbooks with row/cell edits and anti-overwrite auto-copy',
+  },
+};
+
 export const OFFICE: WorldDefinition<OfficeConfigSection> = {
   id: 'office',
   label: '本地办公文档',
@@ -655,7 +674,7 @@ export const OFFICE: WorldDefinition<OfficeConfigSection> = {
   create(ctx): World {
     return createOfficeWorld(ctx);
   },
-  describe: { tools: toolSpecs, events: [] },
+  describe: { tools: describeTools(toolSpecs, OFFICE_TOOL_SUMMARIES), events: [] },
 };
 
 export default OFFICE;
