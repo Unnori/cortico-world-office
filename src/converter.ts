@@ -268,7 +268,7 @@ export class DocumentConverter {
       return { ok: false, unavailable: true, reason: '配置已禁用本地转换器（converter=none）' };
     }
 
-    const hash = createHash('sha256').update(req.data).update(`:${req.sourceExt}:${req.target}`).digest('hex').slice(0, 32);
+    const hash = createHash('sha256').update(req.data).update(`:${req.sourceExt}:${req.target}:${preference}`).digest('hex').slice(0, 32);
     const cacheFile = join(this.cacheDir, `${hash}.${req.target}`);
 
     try {
@@ -311,16 +311,18 @@ export class DocumentConverter {
 
     const safeExt = /^\.[a-z0-9]{1,8}$/i.test(req.sourceExt) ? req.sourceExt.toLowerCase() : '.bin';
     const inputFile = join(workDir, `input${safeExt}`);
-    const outputFile = join(workDir, `output.${req.target}`);
     await writeFile(inputFile, req.data);
 
     const errors: string[] = [];
     try {
       for (const candidate of backends) {
         req.signal?.throwIfAborted();
+        const attemptDir = join(workDir, candidate.backend);
+        await mkdir(attemptDir, { recursive: true });
+        const outputFile = join(attemptDir, `output.${req.target}`);
         try {
           const converted = candidate.kind === 'libreoffice'
-            ? await convertViaLibreOffice(candidate.soffice, workDir, inputFile, req.target, this.timeoutMs, req.signal)
+            ? await convertViaLibreOffice(candidate.soffice, attemptDir, inputFile, req.target, this.timeoutMs, req.signal)
             : await convertViaWindowsCom(candidate.progIds, inputFile, outputFile, req.target, this.timeoutMs, req.signal);
 
           await this.storeCache(cacheFile, converted, candidate.backend);

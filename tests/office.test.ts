@@ -754,6 +754,9 @@ test('PPTX reads in relationship order with speaker notes and extracts slide pic
   assert.match(text, /!\[image\]\(slides\/img-[0-9a-f]{10}\.png\)/);
   assert.equal((await readdir(join(root, 'slides'))).length, 1);
   assert.equal(await run('read', { path: 'slides.ppsx', offset: 1 }), `${READ_GUARD}\n[Slide 2]\n第二页`);
+  // 一次读取多页幻灯片时，每页均应保留 [Slide N] 标题（不能因为 group 为空而被吞掉）
+  const allSlides = await run('read', { path: 'slides.ppsx' });
+  assert.match(allSlides, /\[Slide 1\]\n第一页[\s\S]*\[Slide 2\]\n第二页/);
 });
 
 test('PDF text, page count and embedded images are processed locally with whitespace compaction', async (t) => {
@@ -855,4 +858,202 @@ test('multi-root allowedDirs, default inbox dirs, absolute paths, hot config upd
   await assert.rejects(run('write_docx', { outputPath: 'cancelled.docx', markdown: '一' }, abort), /abort/i);
   assert.deepEqual((await readdir(outside)).sort(), ['data.pdf', '共享.docx']);
   assert.deepEqual((await readdir(root)).sort(), ['escape', 'template.docx', 'wechat-inbox']);
+});
+
+test('CSV/TSV UTF-8 without BOM, GB18030 CSV, HTML-disguised XLS decode cleanly and non-XLSX template rejects clearly', async (t) => {
+  const { run, root } = await setup(t);
+
+  // 1) 无 BOM UTF-8 CSV
+  await writeFile(join(root, 'utf8.csv'), Buffer.from('姓名,成绩,备注\n云洄,98,测试中文\n', 'utf8'));
+  const csvOut = await run('read', { path: 'utf8.csv' });
+  assert.match(csvOut, /1\|姓名\|成绩\|备注/);
+  assert.match(csvOut, /2\|云洄\|98\|测试中文/);
+
+  // 2) UTF-8 TSV（单元格内含逗号不应误分列）
+  await writeFile(join(root, 'data.tsv'), Buffer.from('姓名\t地点\n云洄\t北京,朝阳\n', 'utf8'));
+  const tsvOut = await run('read', { path: 'data.tsv' });
+  assert.match(tsvOut, /1\|姓名\|地点/);
+  assert.match(tsvOut, /2\|云洄\|北京,朝阳/);
+
+  // 3) GBK/GB18030 编码 CSV（"姓名,备注\n中文,测试\n"）
+  const gbkBytes = Buffer.from([
+    0xd0, 0xd5, 0xc3, 0xfb, 0x2c, 0xb1, 0xb8, 0xd7, 0xa2, 0x0a,
+    0xd6, 0xd0, 0xce, 0xc4, 0x2c, 0xb2, 0xe2, 0xca, 0xd4, 0x0a,
+  ]);
+  await writeFile(join(root, 'gbk.csv'), gbkBytes);
+  const gbkOut = await run('read', { path: 'gbk.csv' });
+  assert.match(gbkOut, /1\|姓名\|备注/);
+  assert.match(gbkOut, /2\|中文\|测试/);
+
+  // 4) HTML 表格伪装的 .xls
+  await writeFile(
+    join(root, 'export.xls'),
+    Buffer.from('<html><body><table><tr><td>姓名</td><td>金额</td></tr><tr><td>云洄</td><td>100</td></tr></table></body></html>', 'utf8'),
+  );
+  const htmlXlsOut = await run('read', { path: 'export.xls' });
+  assert.match(htmlXlsOut, /1\|姓名\|金额/);
+  assert.match(htmlXlsOut, /2\|云洄\|100/);
+
+  // 5) 非 .xlsx/.xltx 模板（如 .csv）给出清晰中文报错
+  await assert.rejects(
+    run('write_xlsx', { outputPath: 'out.xlsx', templatePath: 'utf8.csv', sheets: [{ name: 'Sheet1', rows: [['a']] }] }),
+    /模板须为 \.xlsx 或 \.xltx/,
+  );
+});
+
+test('coverless academic-cn keeps page numbers on page 1, template+style reports notice, and Markdown tasks/code/hr/spaced-image render cleanly', async (t) => {
+  const { run, root } = await setup(t);
+  await writeFile(join(root, '校 徽.png'), picture);
+
+  // 1) 无封面 academic-cn 不应输出 <w:titlePg/>，保证首页显示页码
+  await run('write_docx', {
+    outputPath: '无封面学术.docx',
+    markdown: [
+      '# 1 概述',
+      '',
+      '正文段落。',
+      '',
+      '- [x] 已完成事项',
+      '- [ ] 待办事项',
+      '',
+      '- 外层要点',
+      '  - 内层要点',
+      '',
+      '---',
+      '',
+      '```ts',
+      'const x = 1;',
+      '```',
+      '',
+      '![image](校 徽.png)',
+    ].join('\n'),
+    style: { preset: 'academic-cn' },
+  });
+  const bytes = await readFile(join(root, '无封面学术.docx'));
+  assertValidXml(bytes);
+  const pkg = new Package(bytes);
+  const docXml = strFromU8(pkg.bytes('word/document.xml')!);
+  assert.match(docXml, /<w:footerReference /);
+  assert.doesNotMatch(docXml, /<w:titlePg\/>/);
+  assert.match(docXml, /<w:pBdr><w:bottom /);
+  assert.match(docXml, /w:ascii="Consolas"/);
+  assert.match(docXml, /w:left="360"/);
+
+  const readBack = await run('read', { path: '无封面学术.docx' });
+  assert.match(readBack, /☑ 已完成事项/);
+  assert.match(readBack, /☐ 待办事项/);
+  assert.match(readBack, /• 外层要点\n\n• 内层要点/);
+  assert.match(readBack, /const x = 1;/);
+  // 确认 ![image](校 徽.png) 未残留孤立的 "!" 字符
+  assert.doesNotMatch(readBack, /(?:^|\n)!\s*(?:\n|$)/);
+  assert.equal(pkg.relations('word/document.xml').filter((r) => r.type === 'image').length, 1);
+
+  // 2) 模板回填时如实告知忽略 style，且允许模板包含悬空页眉关系不崩溃
+  const tplPkg = new Package(bytes);
+  const mainPart = tplPkg.officePart();
+  tplPkg.addRelation(mainPart, 'header', 'word/missing-header.xml');
+  await writeFile(join(root, 'dangling.docx'), tplPkg.archive());
+  const receipt = await run('write_docx', {
+    outputPath: 'filled-dangling.docx',
+    templatePath: 'dangling.docx',
+    replacements: { '正文段落': '回填正文' },
+    style: { preset: 'academic-cn' },
+  });
+  assert.match(receipt, /已忽略 style 参数/);
+  assert.match(await run('read', { path: 'filled-dangling.docx' }), /回填正文/);
+});
+
+test('RTF and HTML fallback strip metadata/pict/comments and decode Chinese cleanly without mojibake', async (t) => {
+  const { run, root } = await setup(t, { cfg: { converter: 'none' } });
+
+  // Word 风格 RTF：含 fonttbl / colortbl / pict 十六进制、\uc2\uN\'xx\'yy 与 GBK 代码页转义
+  const rtf = [
+    '{\\rtf1\\ansi\\ansicpg936\\uc2',
+    '{\\fonttbl{\\f0\\fnil SimSun;}{\\f1 Arial;}}',
+    '{\\colortbl;\\red0\\green0\\blue0;}',
+    '{\\*\\generator Msftedit;}',
+    '{\\pict\\pngblip 89504e470d0a1a0a}',
+    '\\pard\\u20013\\\'d6\\\'d0\\u25991\\\'ce\\\'c4 \\{OK\\}\\par',
+    '\\pard\\\'b5\\\'da\\\'b6\\\'fe\\\'d0\\\'d0\\tab\\\'c4\\\'a9\\\'ce\\\'b2\\par}',
+  ].join('');
+  await writeFile(join(root, 'rich.rtf'), Buffer.from(rtf, 'latin1'));
+  const rtfRead = await run('read', { path: 'rich.rtf' });
+  assert.match(rtfRead, /中文 \{OK\}/);
+  assert.match(rtfRead, /第二行\t末尾/);
+  assert.doesNotMatch(rtfRead, /SimSun|Arial|89504e47|Msftedit|ÖÐ/);
+
+  // Word HTML 导出伪装 .doc（含条件注释与数字实体）
+  const html = '<html><head><title>MetaTitle</title><style>p{color:red}</style></head><!--[if mso]><xml><o:Author>Hidden</o:Author></xml><![endif]--><body><p>A &amp; &#39;B&#39; &#x4e2d;&#25991;</p></body></html>';
+  await writeFile(join(root, 'web.doc'), Buffer.from(html, 'utf8'));
+  const htmlRead = await run('read', { path: 'web.doc' });
+  assert.match(htmlRead, /A & 'B' 中文/);
+  assert.doesNotMatch(htmlRead, /MetaTitle|Hidden/);
+});
+
+test('oversized SVG caps longest edge at 2000px, converter preference separates cache, missing workspace root still allows allowedDirs, and read schema aligns limit>=1', async (t) => {
+  // 1) schema 校验：office_read.limit minimum 须为 1
+  const readSpec = OFFICE.describe?.tools.find((item) => item.name === 'office_read');
+  const limitProp = (readSpec?.parameters as { properties?: Record<string, { minimum?: number }> })?.properties?.limit;
+  assert.equal(limitProp?.minimum, 1);
+
+  // 2) 超大 SVG (4000x2000) 封顶缩放到 2000x1000
+  const { run, root } = await setup(t);
+  const bigSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="2000" viewBox="0 0 4000 2000"><rect width="4000" height="2000" fill="#2563eb"/></svg>';
+  await writeFile(join(root, 'huge.svg'), bigSvg, 'utf8');
+  await run('write_docx', { outputPath: 'huge.docx', markdown: '[image](huge.svg)' });
+  const hugePkg = new Package(await readFile(join(root, 'huge.docx')));
+  const imgRel = hugePkg.relations('word/document.xml').find((r) => r.type === 'image')!;
+  const decoded = PNG.sync.read(Buffer.from(hugePkg.bytes(imgRel.part)!));
+  assert.equal(decoded.width, 2000);
+  assert.equal(decoded.height, 1000);
+
+  // 3) 越界 charOffset 不吐孤立前缀
+  const overOffset = await run('read', { path: 'huge.docx', offset: 0, charOffset: 99999 });
+  assert.equal(overOffset, '');
+
+  // 4) 热切换 converter 偏好使用独立缓存键
+  let calls = 0;
+  const seedDocx = await readFile(join(root, 'huge.docx'));
+  const convEnv = await setup(t, {
+    customConverter: async () => {
+      calls++;
+      return { data: seedDocx, backend: 'libreoffice' };
+    },
+  });
+  await writeFile(join(convEnv.root, 'sample.doc'), buildMinimalDoc('内容\r'));
+  await convEnv.run('inspect', { path: 'sample.doc' });
+  assert.equal(calls, 1);
+  convEnv.cfg.converter = 'office';
+  await convEnv.run('inspect', { path: 'sample.doc' });
+  assert.equal(calls, 2);
+
+  // 5) 主工作区尚未创建时，allowedDirs 绝对路径仍可正常读写，相对路径给出清晰提示
+  const freshBotDir = await mkdtemp(join(process.env.OFFICE_TEST_TMP ?? tmpdir(), 'office-fresh-'));
+  t.after(() => rm(freshBotDir, { recursive: true, force: true }));
+  const allowedDir = join(freshBotDir, 'docs');
+  await mkdir(allowedDir);
+  const freshWorld = createOfficeWorld({
+    id: 'office',
+    cfg: { ...officeDefaults(), enabled: true, converter: 'none', allowedDirs: allowedDir },
+    botDir: freshBotDir,
+    repoRoot: freshBotDir,
+    packageDir: freshBotDir,
+    dataDir: join(freshBotDir, 'data'),
+    botName: 'fresh',
+    timezone: 'Asia/Hong_Kong',
+    secret: () => '',
+    storeSecret: () => {},
+    persist: () => {},
+    restart: async () => {},
+  });
+  const freshRun = async (name: string, args: Record<string, unknown>) => {
+    const tool = freshWorld.tools().find((item) => item.name === `office_${name}`)!;
+    const log = { info() {}, warn() {}, error() {}, debug() {}, trace() {}, emit() {}, child() { return this; } };
+    const res = await tool.handler(args, { role: 'main', log });
+    return typeof res === 'string' ? res : res.text;
+  };
+  const externalPath = join(allowedDir, 'hello.docx');
+  await freshRun('write_docx', { outputPath: externalPath, markdown: '外部允许目录正常' });
+  assert.match(await freshRun('read', { path: externalPath }), /外部允许目录正常/);
+  await assert.rejects(freshRun('inspect', { path: 'rel.docx' }), /workspace 目录不存在/);
 });

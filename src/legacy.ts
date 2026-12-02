@@ -1,34 +1,239 @@
 import { isHtmlText, isRtf } from './diagnostics.ts';
 import { compactText, type Images, type Unit } from './reading.ts';
 
+const RTF_SKIP_DESTINATIONS = new Set([
+  'fonttbl', 'colortbl', 'stylesheet', 'info', 'pict', 'object', 'fldinst',
+  'header', 'footer', 'headerl', 'headerr', 'headerf', 'footerl', 'footerr', 'footerf',
+  'listtable', 'listoverridetable', 'revtbl', 'rsidtbl', 'datastore', 'themedata',
+  'colorschememapping', 'latentstyles', 'xmlnstbl', 'mmathpr', 'generator',
+  'operator', 'author', 'title', 'subject', 'company', 'doccomm', 'pgdsctbl',
+  'bkmkstart', 'bkmkend', 'xe', 'tc', 'rxe', 'fldrslt',
+]);
+// 注意：fldrslt 应保留显示文本，仅跳过 fldinst。
+RTF_SKIP_DESTINATIONS.delete('fldrslt');
+
+function decodeCodepageBytes(bytes: number[], codepage: number): string {
+  const buf = Uint8Array.from(bytes);
+  const label = codepage === 936 ? 'gb18030'
+    : codepage === 950 ? 'big5'
+      : codepage === 932 ? 'shift_jis'
+        : codepage === 949 ? 'euc-kr'
+          : codepage === 65001 ? 'utf-8'
+            : 'windows-1252';
+  try {
+    return new TextDecoder(label).decode(buf);
+  } catch {
+    return Buffer.from(buf).toString('latin1');
+  }
+}
+
 function stripRtf(data: Buffer): string {
   const raw = data.toString('latin1');
-  const decoded = raw
-    .replace(/\\par[d]?/g, '\n')
-    .replace(/\\line\b/g, '\n')
-    .replace(/\\tab\b/g, '\t')
-    .replace(/\\u(-?\d+)\??/g, (_, code) => {
-      const n = Number(code);
-      return String.fromCharCode(n < 0 ? n + 65536 : n);
-    })
-    .replace(/\\'([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/\{\\\*\\[^{}]*\}/g, '')
-    .replace(/\\[a-z]+-?\d* ?/gi, '')
-    .replace(/[{}]/g, '');
-  return decoded.replace(/\r\n?/g, '\n');
+  const stack: Array<{ uc: number; skip: boolean }> = [{ uc: 1, skip: false }];
+  let codepage = 1252;
+  let skipChars = 0;
+  let out = '';
+  let hexBytes: number[] = [];
+
+  const flushHex = () => {
+    if (!hexBytes.length) return;
+    out += decodeCodepageBytes(hexBytes, codepage);
+    hexBytes = [];
+  };
+
+  for (let i = 0; i < raw.length;) {
+    const ch = raw[i];
+    const top = stack[stack.length - 1]!;
+
+    if (ch === '{') {
+      flushHex();
+      stack.push({ uc: top.uc, skip: top.skip });
+      i++;
+      continue;
+    }
+    if (ch === '}') {
+      flushHex();
+      if (stack.length > 1) stack.pop();
+      skipChars = 0;
+      i++;
+      continue;
+    }
+    if (ch === '\r' || ch === '\n') {
+      i++;
+      continue;
+    }
+    if (ch === '\\') {
+      i++;
+      if (i >= raw.length) break;
+      const next = raw[i];
+
+      if (next === '*') {
+        flushHex();
+        top.skip = true;
+        i++;
+        continue;
+      }
+      if (next === '\'') {
+        const hex = raw.slice(i + 1, i + 3);
+        if (/^[0-9a-f]{2}$/i.test(hex)) {
+          i += 3;
+          if (skipChars > 0) {
+            skipChars--;
+          } else if (!top.skip) {
+            hexBytes.push(parseInt(hex, 16));
+          }
+          continue;
+        }
+        i++;
+        continue;
+      }
+      if (next === '{' || next === '}' || next === '\\') {
+        flushHex();
+        if (skipChars > 0) skipChars--;
+        else if (!top.skip) out += next;
+        i++;
+        continue;
+      }
+      if (next === '~') {
+        flushHex();
+        if (skipChars > 0) skipChars--;
+        else if (!top.skip) out += ' ';
+        i++;
+        continue;
+      }
+      if (next === '_') {
+        flushHex();
+        if (skipChars > 0) skipChars--;
+        else if (!top.skip) out += '-';
+        i++;
+        continue;
+      }
+      if (next === '\r' || next === '\n') {
+        flushHex();
+        if (!top.skip) out += '\n';
+        i++;
+        continue;
+      }
+      if (!/[a-z]/i.test(next)) {
+        i++;
+        continue;
+      }
+
+      let wordStart = i;
+      while (i < raw.length && /[a-z]/i.test(raw[i])) i++;
+      const word = raw.slice(wordStart, i).toLowerCase();
+
+      let paramStr = '';
+      if (i < raw.length && (raw[i] === '-' || /[0-9]/.test(raw[i]))) {
+        const numStart = i;
+        if (raw[i] === '-') i++;
+        while (i < raw.length && /[0-9]/.test(raw[i])) i++;
+        paramStr = raw.slice(numStart, i);
+      }
+      if (i < raw.length && raw[i] === ' ') i++;
+
+      if (word === 'ansicpg' && paramStr) {
+        const parsed = Number(paramStr);
+        if (Number.isFinite(parsed) && parsed > 0) codepage = parsed;
+        continue;
+      }
+      if (word === 'uc' && paramStr) {
+        const parsed = Number(paramStr);
+        if (Number.isFinite(parsed) && parsed >= 0) top.uc = parsed;
+        continue;
+      }
+      if (RTF_SKIP_DESTINATIONS.has(word)) {
+        flushHex();
+        top.skip = true;
+        continue;
+      }
+      if (top.skip) continue;
+
+      flushHex();
+      if (word === 'u' && paramStr) {
+        const n = Number(paramStr);
+        if (Number.isFinite(n)) {
+          out += String.fromCharCode(n < 0 ? n + 65536 : n);
+          skipChars = top.uc;
+        }
+      } else if (word === 'par' || word === 'line' || word === 'row') {
+        out += '\n';
+      } else if (word === 'tab' || word === 'cell') {
+        out += '\t';
+      } else if (word === 'emdash') {
+        out += '—';
+      } else if (word === 'endash') {
+        out += '–';
+      } else if (word === 'lquote') {
+        out += '‘';
+      } else if (word === 'rquote') {
+        out += '’';
+      } else if (word === 'ldblquote') {
+        out += '“';
+      } else if (word === 'rdblquote') {
+        out += '”';
+      }
+      continue;
+    }
+
+    if (ch.charCodeAt(0) >= 0x80) {
+      if (skipChars > 0) skipChars--;
+      else if (!top.skip) hexBytes.push(ch.charCodeAt(0));
+      i++;
+      continue;
+    }
+
+    flushHex();
+    if (skipChars > 0) {
+      skipChars--;
+    } else if (!top.skip) {
+      out += ch;
+    }
+    i++;
+  }
+
+  flushHex();
+  return out.replace(/\r\n?/g, '\n');
+}
+
+function decodeHtmlBuffer(data: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(data);
+  } catch {
+    try {
+      return new TextDecoder('gb18030').decode(data);
+    } catch {
+      return data.toString('utf8');
+    }
+  }
 }
 
 function stripHtml(data: Buffer): string {
-  return data.toString('utf8')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  let html = decodeHtmlBuffer(data);
+  if (/<body\b/i.test(html)) {
+    html = html.replace(/<head\b[\s\S]*?<\/head>/gi, ' ');
+  }
+  return html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<xml\b[\s\S]*?<\/xml>/gi, ' ')
     .replace(/<(?:br|\/p|\/div|\/tr|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"');
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;|&#0*39;/gi, '\'')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const cp = Number(dec);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    });
 }
 
 export async function legacyWord(data: Buffer) {

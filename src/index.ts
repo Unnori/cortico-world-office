@@ -9,7 +9,7 @@ import {
   type OfficeConfigSection,
 } from './config.ts';
 import { backendLabel, DocumentConverter, type ConverterBackendName } from './converter.ts';
-import { classifyReadError, preflightDocument } from './diagnostics.ts';
+import { classifyReadError, isOle2, preflightDocument } from './diagnostics.ts';
 import { isZip, Package } from './ooxml.ts';
 import { Images, paginate, type Units } from './reading.ts';
 import type { WordStyleOptions } from './word-write.ts';
@@ -19,6 +19,7 @@ const string = { type: 'string' } as const;
 const number = { type: 'number' } as const;
 const boolean = { type: 'boolean' } as const;
 const integer = { type: 'integer', minimum: 0 } as const;
+const positiveInteger = { type: 'integer', minimum: 1 } as const;
 const scalar = { type: ['string', 'number', 'boolean', 'null'] };
 const array = (items: object) => ({ type: 'array', items });
 const object = (properties: Record<string, object>, required: string[]) => ({
@@ -58,7 +59,7 @@ const toolSpecs = [
       path: string,
       sheet: string,
       offset: integer,
-      limit: integer,
+      limit: positiveInteger,
       charOffset: integer,
       extractImagesDir: string,
     }, ['path']),
@@ -251,7 +252,8 @@ async function openReader(
       const { WordDocument } = await import('./word-read.ts');
       return { doc: new WordDocument(new Package(data)), mode: 'native' };
     }
-    const converted = await converter.convert({ data, sourceExt: format, target: 'docx', signal: opts.signal });
+    const sourceExt = isOle2(data) && ['.docx', '.docm', '.dotx', '.dotm'].includes(format) ? '.doc' : format;
+    const converted = await converter.convert({ data, sourceExt, target: 'docx', signal: opts.signal });
     if (converted.ok) {
       const { WordDocument } = await import('./word-read.ts');
       return {
@@ -271,7 +273,7 @@ async function openReader(
 
   if (sheetExt.has(format)) {
     const { spreadsheet } = await import('./spreadsheet.ts');
-    return { doc: await spreadsheet(data, opts.sheet, opts.inspect), mode: 'native' };
+    return { doc: await spreadsheet(data, opts.sheet, opts.inspect, format), mode: 'native' };
   }
 
   if (slideExt.has(format)) {
@@ -279,7 +281,8 @@ async function openReader(
       const { Presentation } = await import('./presentation.ts');
       return { doc: new Presentation(new Package(data)), mode: 'native' };
     }
-    const converted = await converter.convert({ data, sourceExt: format, target: 'pptx', signal: opts.signal });
+    const sourceExt = isOle2(data) && ['.pptx', '.pptm', '.ppsx', '.ppsm', '.potx', '.potm'].includes(format) ? '.ppt' : format;
+    const converted = await converter.convert({ data, sourceExt, target: 'pptx', signal: opts.signal });
     if (converted.ok) {
       const { Presentation } = await import('./presentation.ts');
       return {
@@ -514,9 +517,10 @@ function writeWordTool(workspace: Workspace, converter: DocumentConverter): Tool
       if (isZip(rawTemplate)) {
         templateBytes = rawTemplate;
       } else if (wordExt.has(templateExt)) {
+        const sourceExt = isOle2(rawTemplate) && ['.docx', '.docm', '.dotx', '.dotm'].includes(templateExt) ? '.doc' : templateExt;
         const converted = await converter.convert({
           data: rawTemplate,
-          sourceExt: templateExt,
+          sourceExt,
           target: 'docx',
           signal: ctx.signal,
         });
@@ -527,6 +531,9 @@ function writeWordTool(workspace: Workspace, converter: DocumentConverter): Tool
         notes.push(`原 ${templateExt} 模板已通过 ${backendLabel(converted.backend)} 静默转为 .docx 回填`);
       } else {
         throw new Error('模板须为 .docx、.dotx 或 .doc 文档');
+      }
+      if (edits.style !== undefined) {
+        notes.push('模板回填保留原排版，已忽略 style 参数');
       }
     }
 

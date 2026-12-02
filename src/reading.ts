@@ -34,9 +34,14 @@ export async function paginate(
       chunks.push(`\n\n[next offset=${position}]`);
       break;
     }
-    const prefix = unit.group !== previousGroup || position === offset ? unit.prefix ?? '' : '';
+    const prefix = !unit.group || unit.group !== previousGroup || position === offset ? unit.prefix ?? '' : '';
     const separator = chunks.length ? (unit.group && unit.group === previousGroup ? '\n' : '\n\n') : '';
     let remainder = unit.text.slice(charOffset);
+    if (charOffset > 0 && !remainder) {
+      charOffset = 0;
+      position++;
+      continue;
+    }
     if (characters + separator.length + prefix.length + remainder.length > payloadBudget) {
       if (characters > 0) {
         chunks.push(`\n\n[next offset=${position}]`);
@@ -85,7 +90,7 @@ export class Images {
   part(pkg: Package, name: string, label = 'image'): string {
     const data = pkg.bytes(name);
     if (!data) return '';
-    return this.add(name, data).replace('[image]', `[${label.replace(/[\[\]\n\r]/g, ' ')}]`);
+    return this.add(name, data).replace('[image]', () => `[${label.replace(/[\[\]\n\r]/g, ' ')}]`);
   }
 
   async commit(markdown: string): Promise<void> {

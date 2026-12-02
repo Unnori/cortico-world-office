@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import type { Element } from '@xmldom/xmldom';
+import { isHtmlText, isOle2 } from './diagnostics.ts';
 import { all, child, children, element, isZip, mediaParts, Package, parseXml, REL, relationshipId, setText } from './ooxml.ts';
 import { formatPipeRow, tableCell, type Images, type Unit } from './reading.ts';
 
@@ -21,11 +22,42 @@ function sheetParts(pkg: Package, main: string, sheets: Element): Map<string, { 
   }));
 }
 
-export async function spreadsheet(data: Uint8Array, only?: string, inspect = false) {
+function decodeSpreadsheetText(data: Uint8Array): string {
+  if (data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf) {
+    return new TextDecoder('utf-8').decode(data.subarray(3));
+  }
+  if (data.length >= 2 && data[0] === 0xff && data[1] === 0xfe) {
+    return new TextDecoder('utf-16le').decode(data.subarray(2));
+  }
+  if (data.length >= 2 && data[0] === 0xfe && data[1] === 0xff) {
+    return new TextDecoder('utf-16be').decode(data.subarray(2));
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(data);
+  } catch {
+    try {
+      return new TextDecoder('gb18030').decode(data);
+    } catch {
+      return new TextDecoder('utf-8').decode(data);
+    }
+  }
+}
+
+export async function spreadsheet(data: Uint8Array, only?: string, inspect = false, format?: string) {
   const xlsx = await import('xlsx');
   const pkg = isZip(data) ? new Package(data) : undefined;
   const main = pkg?.has('_rels/.rels') ? pkg.officePart() : undefined;
-  const workbook = xlsx.read(data, { type: 'array', sheets: only, bookSheets: inspect, cellHTML: false, cellStyles: false });
+  const isTextTable = format === '.csv' || format === '.tsv' || (!pkg && !isOle2(data) && isHtmlText(data));
+  const workbook = isTextTable
+    ? xlsx.read(decodeSpreadsheetText(data), {
+      type: 'string',
+      FS: format === '.tsv' ? '\t' : undefined,
+      sheets: only,
+      bookSheets: inspect,
+      cellHTML: false,
+      cellStyles: false,
+    })
+    : xlsx.read(data, { type: 'array', sheets: only, bookSheets: inspect, cellHTML: false, cellStyles: false });
   const sheets = workbook.SheetNames;
   if (only !== undefined && !sheets.includes(only)) throw new Error(`找不到工作表：${only}`);
   const structure = pkg && main?.endsWith('.xml') ? child(pkg.xml(main).documentElement, 'sheets') : undefined;
@@ -130,6 +162,7 @@ export async function writeSpreadsheet(input: SheetEdits[], template?: Uint8Arra
     }
     return new Uint8Array(write(book, { type: 'array', bookType: 'xlsx', compression: true }));
   }
+  if (!isZip(template)) throw new Error('模板须为 .xlsx 或 .xltx');
   const pkg = new Package(template);
   const main = pkg.officePart();
   const workbook = pkg.xml(main);

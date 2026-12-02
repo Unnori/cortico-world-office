@@ -133,10 +133,19 @@ export class Workspace {
   }
 
   private async allowedRoots(): Promise<Array<{ real: string; isPrimary: boolean }>> {
-    const primaryReal = await realpath(this.root);
-    if (!(await lstat(primaryReal)).isDirectory()) throw new Error('workspace 根路径须为目录');
-    const results: Array<{ real: string; isPrimary: boolean }> = [{ real: primaryReal, isPrimary: true }];
-    const seen = new Set<string>([process.platform === 'win32' ? primaryReal.toLowerCase() : primaryReal]);
+    const results: Array<{ real: string; isPrimary: boolean }> = [];
+    const seen = new Set<string>();
+    let primaryReal: string | undefined;
+    try {
+      primaryReal = await realpath(this.root);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (primaryReal) {
+      if (!(await lstat(primaryReal)).isDirectory()) throw new Error('workspace 根路径须为目录');
+      results.push({ real: primaryReal, isPrimary: true });
+      seen.add(process.platform === 'win32' ? primaryReal.toLowerCase() : primaryReal);
+    }
 
     const candidates: string[] = [];
     // 工作区内部的 wecom-inbox / wechat-inbox 已天然属于 primaryReal；若部署把它们直接放在 botDir 下也一并放行。
@@ -165,7 +174,13 @@ export class Workspace {
       throw new Error('请输入有效的文件路径');
     }
     if (!isAbsolute(input) && !/^[\\/]/.test(input)) {
-      const primaryReal = await realpath(this.root);
+      let primaryReal: string;
+      try {
+        primaryReal = await realpath(this.root);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new Error('workspace 目录不存在');
+        throw error;
+      }
       if (!(await lstat(primaryReal)).isDirectory()) throw new Error('workspace 根路径须为目录');
       return { rootReal: primaryReal, parts: pathParts(input), inPrimary: true };
     }

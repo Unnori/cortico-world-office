@@ -1,11 +1,9 @@
 {
   "name": "cortico-world-office",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "轻量本地办公文档工具包：无痛读取新老 Word/Excel/PPT/PDF（支持本机 Office/WPS/LibreOffice 静默转换与纯文本降级、加密与损坏友好诊断），支持 Word/Excel 模板回填、中文论文一键排版、SVG 自动转图、可选 PDF 预览及同名自动副本防覆盖。",
-  "author": {
-    "name": "云纪"
-  },
+  "author": "云纪 & 云洄",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Unnori/cortico-world-office.git"
@@ -13,6 +11,10 @@
   "homepage": "https://github.com/Unnori/cortico-world-office#readme",
   "bugs": {
     "url": "https://github.com/Unnori/cortico-world-office/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "keywords": [
     "cortico-world",
@@ -28,6 +30,7 @@
   "engines": {
     "node": ">=22"
   },
+  "packageManager": "pnpm@11.28.6",
   "main": "./src/index.ts",
   "cortico": {
     "kind": "world",
@@ -51,16 +54,19 @@
     }
   },
   "files": [
+    "assets/icon.png",
     "src",
-    "assets",
     "describe.json",
     "README.md",
+    "README_en.md",
     "CHANGELOG.md",
+    "ASSETS_LICENSE.md",
     "LICENSE"
   ],
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/office.test.ts",
-    "typecheck": "tsc --noEmit"
+    "verify": "pnpm run typecheck && pnpm test"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",

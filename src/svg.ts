@@ -44,7 +44,7 @@ export async function rasterizeSvg(data: Buffer): Promise<RasterizedSvg> {
     throw new Error('SVG 缺少有效尺寸（请提供 width/height 或 viewBox）');
   }
   const longest = Math.max(naturalWidth, naturalHeight);
-  const scale = longest * 2 <= MAX_RASTER_EDGE ? 2 : Math.max(1, MAX_RASTER_EDGE / longest);
+  const scale = Math.min(2, MAX_RASTER_EDGE / longest);
 
   const renderer = scale === 1
     ? probe

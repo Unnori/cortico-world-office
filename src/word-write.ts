@@ -168,7 +168,7 @@ function createWord(style?: WordStyleOptions, hasCover = false): Package {
     const footerId = pkg.addRelation(part, 'footer', footerPart);
     footerRefXml = `<w:footerReference xmlns:r="${REL}" w:type="default" r:id="${footerId}"/>`;
   }
-  const titlePgXml = style?.pageNumbers && (hasCover || style?.preset === 'academic-cn') ? '<w:titlePg/>' : '';
+  const titlePgXml = style?.pageNumbers && hasCover ? '<w:titlePg/>' : '';
 
   pkg.set(
     part,
@@ -264,9 +264,13 @@ const markdown = new Marked({
     {
       name: 'workspace-image',
       level: 'inline',
-      start: (source) => source.indexOf('[image]('),
+      start: (source) => {
+        const idx = source.indexOf('[image](');
+        if (idx < 0) return -1;
+        return idx > 0 && source[idx - 1] === '!' ? idx - 1 : idx;
+      },
       tokenizer(source) {
-        const match = /^\[image\]\((?:<([^>\r\n]+)>|([^\r\n)]+))\)/.exec(source);
+        const match = /^!?\[image\]\((?:<([^>\r\n]+)>|([^\r\n)]+))\)/.exec(source);
         if (!match) return;
         return { type: 'image', raw: match[0], href: (match[1] ?? match[2]).trim(), text: 'image', title: null };
       },
@@ -329,7 +333,7 @@ class WordWriter {
     private readonly hasBodyIndent = false,
     private readonly hasBodyJustify = false,
   ) {
-    const parts = word.pkg.relations(word.part).filter((rel) => ['header', 'footer'].includes(rel.type));
+    const parts = word.pkg.relations(word.part).filter((rel) => ['header', 'footer'].includes(rel.type) && word.pkg.has(rel.part));
     for (const doc of [word.doc, ...parts.map((rel) => word.pkg.xml(rel.part))]) {
       for (const item of all(doc, 'docPr')) this.drawingId = Math.max(this.drawingId, (Number(item.getAttribute('id')) || 0) + 1);
     }
@@ -408,7 +412,7 @@ class WordWriter {
     }
   }
 
-  async blocks(parent: Element, tokens: Token[]): Promise<Element[]> {
+  async blocks(parent: Element, tokens: Token[], listDepth = 0): Promise<Element[]> {
     const result: Element[] = [];
     for (const token of tokens) {
       switch (token.type) {
@@ -416,20 +420,61 @@ class WordWriter {
         case 'def': break;
         case 'heading': result.push(await this.paragraph(parent, token.tokens ?? [], token.depth)); break;
         case 'table': result.push(await this.table(parent, token as Tokens.Table)); break;
-        case 'blockquote': result.push(...await this.blocks(parent, token.tokens ?? [])); break;
+        case 'blockquote': result.push(...await this.blocks(parent, token.tokens ?? [], listDepth)); break;
+        case 'hr': {
+          const p = element(parent, 'p');
+          const pPr = append(p, 'pPr');
+          append(pPr, 'ind', { firstLineChars: '0', firstLine: '0' });
+          const pBdr = append(pPr, 'pBdr');
+          append(pBdr, 'bottom', { val: 'single', sz: '6', space: '1', color: 'auto' });
+          result.push(p);
+          break;
+        }
+        case 'code': {
+          const p = element(parent, 'p');
+          const pPr = append(p, 'pPr');
+          append(pPr, 'ind', { left: '360', firstLineChars: '0', firstLine: '0' });
+          append(pPr, 'jc', { val: 'left' });
+          const text = (token as Tokens.Code).text ?? '';
+          if (text) {
+            const run = append(p, 'r');
+            const rPr = append(run, 'rPr');
+            append(rPr, 'rFonts', { ascii: 'Consolas', hAnsi: 'Consolas', cs: 'Consolas' });
+            for (const piece of text.split(/([\n\t])/)) {
+              if (piece === '\n') append(run, 'br');
+              else if (piece === '\t') append(run, 'tab');
+              else if (piece) setText(append(run, 't'), piece);
+            }
+          }
+          result.push(p);
+          break;
+        }
         case 'list': {
           const list = token as Tokens.List;
+          const startNum = list.start === '' ? 1 : Number(list.start);
           for (const [index, item] of list.items.entries()) {
-            const blocks = await this.blocks(parent, item.tokens);
+            const itemTokens = item.task
+              ? item.tokens.filter((t, i) => !(i === 0 && t.type === 'checkbox'))
+              : item.tokens;
+            const blocks = await this.blocks(parent, itemTokens, listDepth + 1);
             const first = blocks[0];
             if (first?.localName === 'p') {
-              if (this.hasBodyIndent) {
+              if (this.hasBodyIndent || listDepth > 0) {
                 const pPr = child(first, 'pPr') ?? append(first, 'pPr');
-                if (!child(pPr, 'ind')) append(pPr, 'ind', { firstLineChars: '0', firstLine: '0' });
+                if (!child(pPr, 'ind')) {
+                  const attrs: Record<string, string> = { firstLineChars: '0', firstLine: '0' };
+                  if (listDepth > 0) attrs.left = String(listDepth * 360);
+                  append(pPr, 'ind', attrs);
+                }
                 if (pPr !== first.firstChild) first.insertBefore(pPr, first.firstChild);
               }
               const prefix = element(first, 'r');
-              setText(append(prefix, 't'), list.ordered ? `${Number(list.start) + index}. ` : '• ');
+              const marker = item.task
+                ? (item.checked ? '☑ ' : '☐ ')
+                : list.ordered
+                  ? `${startNum + index}. `
+                  : '• ';
+              setText(append(prefix, 't'), marker);
               const props = child(first, 'pPr');
               first.insertBefore(prefix, props ? props.nextSibling : first.firstChild);
             }
@@ -608,7 +653,7 @@ export async function writeWord(
   if (keys.length) {
     if (!template || keys.includes('')) throw new Error('占位符替换需要模板及非空键');
     const pattern = new RegExp(keys.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
-    const parts = pkg.relations(word.part).filter((rel) => ['header', 'footer', 'footnotes', 'endnotes'].includes(rel.type));
+    const parts = pkg.relations(word.part).filter((rel) => ['header', 'footer', 'footnotes', 'endnotes'].includes(rel.type) && pkg.has(rel.part));
     for (const { part, doc } of [{ part: word.part, doc: word.doc }, ...parts.map(({ part }) => ({ part, doc: pkg.xml(part) }))]) {
       let count = 0;
       for (const p of all(doc, 'p').filter((node) => node.namespaceURI === word.body.namespaceURI)) count += replaceText(p, values, pattern);

@@ -133,7 +133,10 @@ export class Package {
       if (rel.getAttribute('TargetMode')?.toLowerCase() === 'external') return [];
       const target = rel.getAttribute('Target')?.split('#')[0];
       if (!target) return [];
-      const path = decodeURI(target);
+      const path = (() => {
+        try { return decodeURI(target); }
+        catch { return target; }
+      })();
       const resolved = posix.normalize(path.startsWith('/') ? path.slice(1) : posix.join(posix.dirname(part), path));
       checkPart(resolved);
       return [{ id: rel.getAttribute('Id') ?? '', type: rel.getAttribute('Type')?.split('/').at(-1) ?? '', part: resolved }];
