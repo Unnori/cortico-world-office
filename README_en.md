@@ -175,18 +175,18 @@ npm pack --ignore-scripts --dry-run --json             # Verify lean archive con
 <summary>✨ Unnori's Cortico Extension Suite</summary>
 
 <!-- UNNORI-SUITE-EN:START -->
-| Category | Extension | Marketplace Package | Overview | Repo |
+| Category | Extension | Marketplace Package | Overview | Links |
 | :--- | :--- | :--- | :--- | :---: |
-| Companion | Message in a Bottle | `cortico-world-bottle` | Seaside bottle-letter & short-note mailbox with your companion | [GitHub ↗](https://github.com/Unnori/cortico-world-bottle-client) |
-| Game | Dancing Line | `cortico-world-dancingline` | Reversible Steam companion & bilingual bubble overlay | [GitHub ↗](https://github.com/Unnori/cortico-world-dancingline) |
-| Game | Steam Companion | `cortico-world-steam` | Steam presence, stats & gaming companion World | [GitHub ↗](https://github.com/Unnori/cortico-world-steam) |
+| Companion | Message in a Bottle | `cortico-world-bottle` | Seaside bottle-letter & short-note mailbox with your companion | [GitHub](https://github.com/Unnori/cortico-world-bottle-client) / [npm](https://www.npmjs.com/package/cortico-world-bottle) |
+| Game | Dancing Line | `cortico-world-dancingline` | Reversible Steam companion & bilingual bubble overlay | [GitHub](https://github.com/Unnori/cortico-world-dancingline) / [npm](https://www.npmjs.com/package/cortico-world-dancingline) |
+| Game | Steam Companion | `cortico-world-steam` | Steam presence, stats & gaming companion World | [GitHub](https://github.com/Unnori/cortico-world-steam) / [npm](https://www.npmjs.com/package/cortico-world-steam) |
 | Game | PEAK Companion | `cortico-world-peak` | In-game PEAK climbing & rescue companion Mod (WIP) | WIP |
-| Messaging | WeChat ClawBot | `cortico-world-wechat-claw` | WeChat desktop observation & message bridge | [GitHub ↗](https://github.com/Unnori/cortico-world-wechat-claw) |
-| Messaging | WeCom | `cortico-world-wecom` | Bidirectional WeCom app & service messaging World | [GitHub ↗](https://github.com/Unnori/cortico-world-wecom) |
-| Tools | **Office** | `cortico-world-office` | Document & workspace collaboration boundary World *(this repo)* | [GitHub ↗](https://github.com/Unnori/cortico-world-office) |
-| Tools | OpenCode Quota | `cortico-world-opencode-quota` | Usage & quota status diagnostics panel | [GitHub ↗](https://github.com/Unnori/cortico-world-opencode-quota) |
-| Provider | Gemini Gateway | `cortico-provider-gemini-gateway` | Lightweight multi-mode Gemini API gateway | [GitHub ↗](https://github.com/Unnori/cortico-provider-gemini-gateway) |
-| Provider | OpenCode Provider | `cortico-provider-opencode` | OpenCode-compatible model endpoint provider | [GitHub ↗](https://github.com/Unnori/cortico-provider-opencode) |
+| Messaging | WeChat ClawBot | `cortico-world-wechat-claw` | WeChat desktop observation & message bridge | [GitHub](https://github.com/Unnori/cortico-world-wechat-claw) / [npm](https://www.npmjs.com/package/cortico-world-wechat-claw) |
+| Messaging | WeCom | `cortico-world-wecom` | Bidirectional WeCom app & service messaging World | [GitHub](https://github.com/Unnori/cortico-world-wecom) / [npm](https://www.npmjs.com/package/cortico-world-wecom) |
+| Tools | **Office** | `cortico-world-office` | Document & workspace collaboration boundary World | **[You are here]** |
+| Tools | OpenCode Quota | `cortico-world-opencode-quota` | Usage & quota status diagnostics panel | [GitHub](https://github.com/Unnori/cortico-world-opencode-quota) / [npm](https://www.npmjs.com/package/cortico-world-opencode-quota) |
+| Provider | Gemini Gateway | `cortico-provider-gemini-gateway` | Lightweight multi-mode Gemini API gateway | [GitHub](https://github.com/Unnori/cortico-provider-gemini-gateway) / [npm](https://www.npmjs.com/package/cortico-provider-gemini-gateway) |
+| Provider | OpenCode Provider | `cortico-provider-opencode` | OpenCode-compatible model endpoint provider | [GitHub](https://github.com/Unnori/cortico-provider-opencode) / [npm](https://www.npmjs.com/package/cortico-provider-opencode) |
 <!-- UNNORI-SUITE-EN:END -->
 
 </details>
@@ -194,8 +194,8 @@ npm pack --ignore-scripts --dry-run --json             # Verify lean archive con
 <!-- 3. Dynamic Cat Note Card -->
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/note/@default?mode=dark" />
-    <img src="https://readme.sqnori.com/note/@default?mode=light" alt="Cat Note" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/note/@office?mode=dark" />
+    <img src="https://readme.sqnori.com/note/@office?mode=light" alt="Cat Note" />
   </picture>
 </p>
 

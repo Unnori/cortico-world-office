@@ -175,18 +175,18 @@ npm pack --ignore-scripts --dry-run --json             # 核验轻量打包清�
 <summary>✨ 云纪的 Cortico 扩展家族（Unnori Suite）</summary>
 
 <!-- UNNORI-SUITE:START -->
-| 分类 | 扩展 | 扩展市场包名 | 简介 | 仓库 |
+| 分类 | 扩展 | 扩展市场包名 | 简介 | 链接 |
 | :--- | :--- | :--- | :--- | :---: |
-| 陪伴 | 漂流瓶 (Bottle) | `cortico-world-bottle` | 和桌宠一起写信、捞信、回信与留小纸条的海边信箱 | [GitHub ↗](https://github.com/Unnori/cortico-world-bottle-client) |
-| 游戏 | 跳舞的线 (Dancing Line) | `cortico-world-dancingline` | 可逆 Steam 注入与双语立绘气泡陪玩伴侣 | [GitHub ↗](https://github.com/Unnori/cortico-world-dancingline) |
-| 游戏 | Steam 伴侣 | `cortico-world-steam` | Steam 状态感知、战绩汇报与游戏陪伴工具集 | [GitHub ↗](https://github.com/Unnori/cortico-world-steam) |
+| 陪伴 | 漂流瓶 (Bottle) | `cortico-world-bottle` | 和桌宠一起写信、捞信、回信与留小纸条的海边信箱 | [GitHub](https://github.com/Unnori/cortico-world-bottle-client) / [npm](https://www.npmjs.com/package/cortico-world-bottle) |
+| 游戏 | 跳舞的线 (Dancing Line) | `cortico-world-dancingline` | 可逆 Steam 注入与双语立绘气泡陪玩伴侣 | [GitHub](https://github.com/Unnori/cortico-world-dancingline) / [npm](https://www.npmjs.com/package/cortico-world-dancingline) |
+| 游戏 | Steam 伴侣 | `cortico-world-steam` | Steam 状态感知、战绩汇报与游戏陪伴工具集 | [GitHub](https://github.com/Unnori/cortico-world-steam) / [npm](https://www.npmjs.com/package/cortico-world-steam) |
 | 游戏 | PEAK 爬山伴侣 | `cortico-world-peak` | 深入 PEAK 游戏内协助攀爬与救援的桌宠 Mod（开发中） | 开发中 |
-| 通讯 | 微信 ClawBot | `cortico-world-wechat-claw` | 微信桌面端消息观察与对话桥接 | [GitHub ↗](https://github.com/Unnori/cortico-world-wechat-claw) |
-| 通讯 | 企业微信 WeCom | `cortico-world-wecom` | 企业微信应用双向消息与客服通道 | [GitHub ↗](https://github.com/Unnori/cortico-world-wecom) |
-| 工具 | **Office 办公** | `cortico-world-office` | 文档与应用协作陪伴边界扩展（当前仓库） | [GitHub ↗](https://github.com/Unnori/cortico-world-office) |
-| 工具 | OpenCode Quota | `cortico-world-opencode-quota` | 用量与配额状态诊断面板 | [GitHub ↗](https://github.com/Unnori/cortico-world-opencode-quota) |
-| 模型 | Gemini Gateway | `cortico-provider-gemini-gateway` | 多姿势接入 Gemini 能力的轻量网关端点 | [GitHub ↗](https://github.com/Unnori/cortico-provider-gemini-gateway) |
-| 模型 | OpenCode Provider | `cortico-provider-opencode` | 面向 OpenCode 协议兼容的模型接入端 | [GitHub ↗](https://github.com/Unnori/cortico-provider-opencode) |
+| 通讯 | 微信 ClawBot | `cortico-world-wechat-claw` | 微信桌面端消息观察与对话桥接 | [GitHub](https://github.com/Unnori/cortico-world-wechat-claw) / [npm](https://www.npmjs.com/package/cortico-world-wechat-claw) |
+| 通讯 | 企业微信 WeCom | `cortico-world-wecom` | 企业微信应用双向消息与客服通道 | [GitHub](https://github.com/Unnori/cortico-world-wecom) / [npm](https://www.npmjs.com/package/cortico-world-wecom) |
+| 工具 | **Office 办公** | `cortico-world-office` | 文档与应用协作陪伴边界扩展 | **[已在此处]** |
+| 工具 | OpenCode Quota | `cortico-world-opencode-quota` | 用量与配额状态诊断面板 | [GitHub](https://github.com/Unnori/cortico-world-opencode-quota) / [npm](https://www.npmjs.com/package/cortico-world-opencode-quota) |
+| 模型 | Gemini Gateway | `cortico-provider-gemini-gateway` | 多姿势接入 Gemini 能力的轻量网关端点 | [GitHub](https://github.com/Unnori/cortico-provider-gemini-gateway) / [npm](https://www.npmjs.com/package/cortico-provider-gemini-gateway) |
+| 模型 | OpenCode Provider | `cortico-provider-opencode` | 面向 OpenCode 协议兼容的模型接入端 | [GitHub](https://github.com/Unnori/cortico-provider-opencode) / [npm](https://www.npmjs.com/package/cortico-provider-opencode) |
 <!-- UNNORI-SUITE:END -->
 
 </details>
@@ -194,8 +194,8 @@ npm pack --ignore-scripts --dry-run --json             # 核验轻量打包清�
 <!-- 3. 动态猫猫小纸条卡片 -->
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/note/@default?mode=dark" />
-    <img src="https://readme.sqnori.com/note/@default?mode=light" alt="Cat Note" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/note/@office?mode=dark" />
+    <img src="https://readme.sqnori.com/note/@office?mode=light" alt="Cat Note" />
   </picture>
 </p>
 
