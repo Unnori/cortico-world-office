@@ -2,6 +2,8 @@
 
 > **权属分层总则**：本仓库内的**源代码与技术文档**遵循仓库根目录 [`LICENSE`](./LICENSE) 声明的 **MIT** 开源协议；页面与文档中引用的**画师约稿素材**独立受著作权与本声明约束，不适用开源代码协议（MIT / Apache 等）。其余未特别注明的装饰图片均如实说明来源。
 
+> **第三方代码**：发布包中的 `vendor/sheetjs/` 包含 [SheetJS CE 0.20.3](https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz) 的原版 ESM 模块和类型声明，适用 Apache-2.0，许可全文随包附于 `vendor/sheetjs/LICENSE`。
+
 ---
 
 ## 一、画师约稿表情包版权声明（米画师 `@十一飒`）
@@ -61,7 +63,7 @@
 
 ## English Summary
 
-Source code in this repository follows the **MIT License** ([`LICENSE`](./LICENSE)). Visual assets are categorized honestly below:
+The extension's own code follows the **MIT License** ([`LICENSE`](./LICENSE)). The bundled [SheetJS CE 0.20.3](https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz) ESM module and type declarations are licensed under Apache-2.0 (see `vendor/sheetjs/LICENSE` in the npm package). Visual assets are categorized below:
 
 1. **Commissioned Stickers (`https://img.sqnori.com/stickers/Nori_*.webp`)** — Canonical license: [`https://img.sqnori.com/stickers/LICENSE`](https://img.sqnori.com/stickers/LICENSE)
    - **Artist (Copyright Holder)**: MihuaShi [@十一飒](https://www.mihuashi.com/profiles/368212) (authorship and statutory copyright retained).

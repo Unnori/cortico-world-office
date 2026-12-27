@@ -54,11 +54,28 @@ jobs:
             'CHANGELOG.md',
             'ASSETS_LICENSE.md',
             'LICENSE',
+            'vendor/sheetjs/xlsx.mjs',
+            'vendor/sheetjs/xlsx.d.mts',
+            'vendor/sheetjs/LICENSE',
           ].filter(Boolean);
           for (const reqPath of required) {
             assert(files.get(reqPath.replace(/^\.\//, '')) > 0, `Missing or empty package file: ${reqPath}`);
           }
           console.log(`Verified ${pack.filename}: ${files.size} files, ${pack.size} bytes`);
+          NODE
+
+      - name: Install the archive as a dependency and round-trip an Excel file
+        run: |
+          consumer="$(mktemp -d "$RUNNER_TEMP/office-consumer.XXXXXX")"
+          node -p 'JSON.stringify({ name: "cortico-extensions", private: true, packageManager: require("./package.json").packageManager })' > "$consumer/package.json"
+          touch "$consumer/pnpm-workspace.yaml"
+          pnpm --dir "$consumer" add "$RUNNER_TEMP"/npm-package/*.tgz --config.strict-dep-builds=false --config.block-exotic-subdeps=true
+          node --import tsx --input-type=module - "$consumer" <<'NODE'
+          import assert from 'node:assert/strict';
+          const { spreadsheet, writeSpreadsheet } = await import(`${process.argv[2]}/node_modules/cortico-world-office/src/spreadsheet.ts`);
+          const bytes = await writeSpreadsheet([{ name: '清单', rows: [['铅笔', 3]] }]);
+          const book = await spreadsheet(bytes, '清单');
+          assert.equal([...book.units(0, 1)][0].text, '1|铅笔|3');
           NODE
 
       - name: Upload verified archive

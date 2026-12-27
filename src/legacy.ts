@@ -371,7 +371,7 @@ function slidePictures(deck: Buffer, slide: RecordInfo): Set<number> {
 }
 
 export async function legacyPresentation(data: Buffer) {
-  const { CFB } = await import('xlsx');
+  const { CFB } = await import('../vendor/sheetjs/xlsx.mjs');
   const file = CFB.read(data, { type: 'buffer' });
   const stream = (name: string) => {
     const content = CFB.find(file, `/${name}`)?.content;

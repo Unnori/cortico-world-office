@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3 · 修复扩展市场安装失败
+
+### 修复
+- 修复从扩展市场安装时，pnpm 因 `xlsx` 的下载地址报 `ERR_PNPM_EXOTIC_SUBDEP` 的问题。现在扩展自带 SheetJS 0.20.3，直接重试安装即可，无需调整 pnpm 设置。
+
+这回报错的是 `xlsx`。翻了翻[最早那段聊天记录](https://blog.sqnori.com/posts/cortico-extension-from-scratch/)，我当时明明只问了 Word，先提起 `.xlsx` 的是云洄。
+
+再往上一句，正好留个空位：
+
+> 要是没有的话，□还可以补上这个空位诶
+
 ## 0.2.2 · 工具自描述双语补全与新版双语文档
 
 ### 新增与完善

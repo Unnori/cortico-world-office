@@ -44,7 +44,7 @@ function decodeSpreadsheetText(data: Uint8Array): string {
 }
 
 export async function spreadsheet(data: Uint8Array, only?: string, inspect = false, format?: string) {
-  const xlsx = await import('xlsx');
+  const xlsx = await import('../vendor/sheetjs/xlsx.mjs');
   const pkg = isZip(data) ? new Package(data) : undefined;
   const main = pkg?.has('_rels/.rels') ? pkg.officePart() : undefined;
   const isTextTable = format === '.csv' || format === '.tsv' || (!pkg && !isOle2(data) && isHtmlText(data));
@@ -138,7 +138,7 @@ export async function spreadsheet(data: Uint8Array, only?: string, inspect = fal
 }
 
 export async function writeSpreadsheet(input: SheetEdits[], template?: Uint8Array): Promise<Uint8Array> {
-  const { utils, write } = await import('xlsx');
+  const { utils, write } = await import('../vendor/sheetjs/xlsx.mjs');
   const names = new Set<string>();
   for (const edit of input) {
     if (!edit.name.trim() || edit.name.length > 31 || /[\\/?*:[\]\x00-\x1f]/.test(edit.name) || /^'|'$/.test(edit.name)) {

@@ -76,7 +76,7 @@ export async function preflightDocument(format: string, data: Buffer): Promise<D
 
   if (isOle2(data)) {
     try {
-      const { CFB } = await import('xlsx');
+      const { CFB } = await import('../vendor/sheetjs/xlsx.mjs');
       const cfb = CFB.read(data, { type: 'buffer' });
       const paths = ((cfb.FullPaths ?? []) as string[]).map((p: string) => p.toLowerCase());
       const hasDrm = paths.some((p: string) => p.includes('drmencrypted') || p.includes('wpsprivacy') || p.includes('kingsoftdrm'));
